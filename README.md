@@ -31,6 +31,16 @@ Auto-Detection Supported Terminals:
 * `fzf` for interactive searching
 * `fc-match` from `fontconfig` for Ghostty
 
+## Build and Run
+
+```sh
+cargo build
+```
+
+```sh
+cargo run
+```
+
 ## Usage
 
 The program can auto-detect the font file to use.
