@@ -208,7 +208,7 @@ impl Terminal {
         )?
         .split('\n')
         .flat_map(|line| line.split(' '))
-        .filter(|hunk| hunk.contains(".ttf"))
+        .filter(|hunk| hunk.to_lowercase().contains(".ttf"))
         .map(|hunk| hunk.replace(',', ""))
         .collect::<Vec<String>>()
         .first()
@@ -216,7 +216,10 @@ impl Terminal {
         .into();
 
         if !path.is_absolute()
-            || path.extension().ok_or(Error::FontFileNotObtained)? != "ttf"
+            || !path
+                .extension()
+                .ok_or(Error::FontFileNotObtained)?
+                .eq_ignore_ascii_case("ttf")
         {
             return Err(Error::FontFileNotObtained);
         }
