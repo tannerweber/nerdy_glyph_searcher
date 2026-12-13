@@ -18,6 +18,7 @@
 mod cli;
 
 use clap::Parser;
+use fontconfig::Fontconfig;
 use rayon::prelude::*;
 use std::{
     env, fs,
@@ -248,25 +249,9 @@ impl Terminal {
 
     fn get_font_file_by_name(name: &str) -> Result<PathBuf, Error> {
         if cfg!(target_os = "linux") {
-            let path: PathBuf = String::from_utf8(
-                Command::new("sh")
-                    .arg("-c")
-                    .arg(
-                        Dependency::FcMatch.exe()?
-                            + " -f '%{file}\n' '"
-                            + name
-                            + "'",
-                    )
-                    .output()?
-                    .stdout,
-            )?
-            .split('\n')
-            .filter(|line| line.contains(".ttf"))
-            .map(ToString::to_string)
-            .collect::<Vec<String>>()
-            .first()
-            .ok_or(Error::FontFileNotObtained)?
-            .into();
+            let fc = Fontconfig::new().ok_or(Error::FontFileNotObtained)?;
+            let font = fc.find(name, None)?;
+            let path = font.path;
 
             if !path.is_absolute()
                 || path.extension().ok_or(Error::FontFileNotObtained)? != "ttf"
@@ -294,14 +279,12 @@ impl std::fmt::Display for Terminal {
 
 #[derive(Debug, Clone, Copy)]
 pub enum Dependency {
-    FcMatch,
     Fzf,
 }
 
 impl Dependency {
     fn exe(self) -> Result<String, Error> {
         let exe_name = match self {
-            Self::FcMatch => "fc-match",
             Self::Fzf => "fzf",
         }
         .to_string();
@@ -317,7 +300,9 @@ impl Dependency {
 #[derive(Debug)]
 pub enum Error {
     FaceParsing(ttf_parser::FaceParsingError),
+    FontConfigError(fontconfig::FontconfigError),
     FontFileNotObtained,
+    FontQueryNotSupportedOnOS(String),
     FromUtf8Error(std::string::FromUtf8Error),
     FzfSpawn,
     GlyphNotFound,
@@ -327,7 +312,6 @@ pub enum Error {
     RuntimeDependencyNotFound(Dependency),
     Send,
     TerminalNotIdentified,
-    FontQueryNotSupportedOnOS(String),
 }
 
 impl std::fmt::Display for Error {
@@ -335,6 +319,9 @@ impl std::fmt::Display for Error {
         match *self {
             Self::FaceParsing(ref err) => {
                 write!(f, "ttf_parser face parsing error: {err}")
+            }
+            Self::FontConfigError(ref err) => {
+                write!(f, "fontconfig error: {err}")
             }
             Self::FontFileNotObtained => {
                 write!(f, "Could not determine font file error")
@@ -382,6 +369,12 @@ impl std::fmt::Display for Error {
 impl From<ttf_parser::FaceParsingError> for Error {
     fn from(value: ttf_parser::FaceParsingError) -> Self {
         Self::FaceParsing(value)
+    }
+}
+
+impl From<fontconfig::FontconfigError> for Error {
+    fn from(value: fontconfig::FontconfigError) -> Self {
+        Self::FontConfigError(value)
     }
 }
 

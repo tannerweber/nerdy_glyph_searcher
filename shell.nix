@@ -12,8 +12,15 @@ pkgs.mkShell {
 
     fzf
     fontconfig
+    pkg-config
 
     ghostty
     wezterm
   ];
+
+  LD_LIBRARY_PATH =
+    with pkgs;
+    lib.makeLibraryPath [
+      fontconfig
+    ];
 }
