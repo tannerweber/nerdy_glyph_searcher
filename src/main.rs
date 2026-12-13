@@ -247,33 +247,39 @@ impl Terminal {
     }
 
     fn get_font_file_by_name(name: &str) -> Result<PathBuf, Error> {
-        let path: PathBuf = String::from_utf8(
-            Command::new("sh")
-                .arg("-c")
-                .arg(
-                    Dependency::FcMatch.exe()?
-                        + " -f '%{file}\n' '"
-                        + name
-                        + "'",
-                )
-                .output()?
-                .stdout,
-        )?
-        .split('\n')
-        .filter(|line| line.contains(".ttf"))
-        .map(ToString::to_string)
-        .collect::<Vec<String>>()
-        .first()
-        .ok_or(Error::FontFileNotObtained)?
-        .into();
+        if cfg!(target_os = "linux") {
+            let path: PathBuf = String::from_utf8(
+                Command::new("sh")
+                    .arg("-c")
+                    .arg(
+                        Dependency::FcMatch.exe()?
+                            + " -f '%{file}\n' '"
+                            + name
+                            + "'",
+                    )
+                    .output()?
+                    .stdout,
+            )?
+            .split('\n')
+            .filter(|line| line.contains(".ttf"))
+            .map(ToString::to_string)
+            .collect::<Vec<String>>()
+            .first()
+            .ok_or(Error::FontFileNotObtained)?
+            .into();
 
-        if !path.is_absolute()
-            || path.extension().ok_or(Error::FontFileNotObtained)? != "ttf"
-        {
-            return Err(Error::FontFileNotObtained);
+            if !path.is_absolute()
+                || path.extension().ok_or(Error::FontFileNotObtained)? != "ttf"
+            {
+                return Err(Error::FontFileNotObtained);
+            }
+
+            Ok(path)
+        } else {
+            Err(Error::FontQueryNotSupportedOnOS(
+                "operating system".to_string(),
+            ))
         }
-
-        Ok(path)
     }
 }
 
@@ -321,6 +327,7 @@ pub enum Error {
     RuntimeDependencyNotFound(Dependency),
     Send,
     TerminalNotIdentified,
+    FontQueryNotSupportedOnOS(String),
 }
 
 impl std::fmt::Display for Error {
@@ -331,6 +338,12 @@ impl std::fmt::Display for Error {
             }
             Self::FontFileNotObtained => {
                 write!(f, "Could not determine font file error")
+            }
+            Self::FontQueryNotSupportedOnOS(ref os) => {
+                write!(
+                    f,
+                    "Font query not supported on {os} error, manually specify the font file instead"
+                )
             }
             Self::FromUtf8Error(ref err) => {
                 write!(f, "STD string from utf8 error: {err}")
