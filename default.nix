@@ -2,6 +2,8 @@
   lib,
   rustPlatform,
   installShellFiles,
+  fontconfig,
+  pkg-config,
 }:
 
 let
@@ -13,9 +15,17 @@ rustPlatform.buildRustPackage {
 
   src = ./.;
 
-  cargoHash = "sha256-swujy+XczCK0Mhr79J9t9OPqr5QyP9o3v4LHrQutsGk=";
+  cargoHash = "sha256-j5MxGV/Ew9Ubo2a88TPGNhTVjH5QYLzVPRmRIE8ie4w=";
 
-  nativeBuildInputs = [ installShellFiles ];
+  nativeBuildInputs = [
+    pkg-config
+    installShellFiles
+  ];
+
+  buildInputs = [
+    fontconfig
+  ];
+
   postInstall = ''
     installShellCompletion --cmd ${name} \
       --bash <($out/bin/${name} --shell-completion bash) \
