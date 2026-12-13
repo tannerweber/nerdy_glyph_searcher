@@ -17,8 +17,10 @@
 
 mod cli;
 
-use clap::Parser;
+#[cfg(target_os = "linux")]
 use fontconfig::Fontconfig;
+
+use clap::Parser;
 use rayon::prelude::*;
 use std::{
     env, fs,
@@ -248,9 +250,12 @@ impl Terminal {
     }
 
     fn get_font_file_by_name(name: &str) -> Result<PathBuf, Error> {
-        if cfg!(target_os = "linux") {
+        #[cfg(target_os = "linux")]
+        {
             let fc = Fontconfig::new().ok_or(Error::FontFileNotObtained)?;
-            let font = fc.find(name, None)?;
+            let font = fc
+                .find(name, None)
+                .map_err(|_| Error::FontFileNotObtained)?;
             let path = font.path;
 
             if !path.is_absolute()
@@ -260,7 +265,9 @@ impl Terminal {
             }
 
             Ok(path)
-        } else {
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
             Err(Error::FontQueryNotSupportedOnOS(
                 "operating system".to_string(),
             ))
@@ -300,7 +307,6 @@ impl Dependency {
 #[derive(Debug)]
 pub enum Error {
     FaceParsing(ttf_parser::FaceParsingError),
-    FontConfigError(fontconfig::FontconfigError),
     FontFileNotObtained,
     FontQueryNotSupportedOnOS(String),
     FromUtf8Error(std::string::FromUtf8Error),
@@ -319,9 +325,6 @@ impl std::fmt::Display for Error {
         match *self {
             Self::FaceParsing(ref err) => {
                 write!(f, "ttf_parser face parsing error: {err}")
-            }
-            Self::FontConfigError(ref err) => {
-                write!(f, "fontconfig error: {err}")
             }
             Self::FontFileNotObtained => {
                 write!(f, "Could not determine font file error")
@@ -369,12 +372,6 @@ impl std::fmt::Display for Error {
 impl From<ttf_parser::FaceParsingError> for Error {
     fn from(value: ttf_parser::FaceParsingError) -> Self {
         Self::FaceParsing(value)
-    }
-}
-
-impl From<fontconfig::FontconfigError> for Error {
-    fn from(value: fontconfig::FontconfigError) -> Self {
-        Self::FontConfigError(value)
     }
 }
 
