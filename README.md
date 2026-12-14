@@ -26,10 +26,10 @@ Auto-Detection Supported Terminals:
 * WezTerm
 * Ghostty
 
-### Runtime Dependencies
+### Dependencies
 
-* `fzf` for interactive searching
-* `fc-match` from `fontconfig` for Ghostty
+* `fzf` for interactive searching (optional)
+* `fontconfig`
 
 ## Build and Run
 
